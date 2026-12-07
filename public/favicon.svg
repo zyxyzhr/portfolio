@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="5" dy="5" stdDeviation="5" flood-color="#b8bcc2" />
+      <feDropShadow dx="-5" dy="-5" stdDeviation="5" flood-color="#ffffff" />
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#e0e5ec" />
+  <rect x="10" y="10" width="44" height="44" rx="14" fill="#e0e5ec" filter="url(#soft)" />
+  <path
+    d="M23 24h18M23 24l18 16M23 40h18"
+    fill="none"
+    stroke="#1e5856"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
