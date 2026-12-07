@@ -1,3 +1,6 @@
+// 自托管可变字体：中文用 Noto Sans SC，数字与拉丁用 Space Grotesk（按 unicode-range 分片，浏览器按需取）
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/noto-sans-sc';
 import './style.css';
 import {
   briefCases,
