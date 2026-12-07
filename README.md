@@ -1,6 +1,8 @@
 # 个人主页
 
-赵浩然的项目主页。Vite + TypeScript，纯静态、零后端，构建产物可以直接扔到任何静态托管上。
+Harlan 的项目主页。Vite + TypeScript，纯静态、零后端，构建产物可以直接扔到任何静态托管上。
+
+卡片可交互：点任意案例 / 场景 / 仓库进入详情页（`#/p/<slug>`），含技术栈、实现路径、指标与证据、真实运行截图。
 
 风格：新拟物（Neumorphism）——页面与元素共用同一底色，只靠两对阴影（左上高光 / 右下阴影）表达凸起与凹陷；
 一个光源、一种饱和色，不加描边。参考 [StyleKit · Neumorphism](https://www.stylekit.top/en/styles/neumorphism) 的 token 与用法约束。
@@ -19,7 +21,9 @@ npm run preview    # 预览构建产物
 ```
 index.html              首屏身份段（静态，作为无 JS 兜底）+ 各区块容器
 src/data/site.ts        ★ 唯一内容源：4 个深度案例 / 12 个落地场景 / 2 个开源仓库 / 3 条做法
-src/main.ts             从数据渲染卡片、指标、序号、计数，以及滚动与导航交互
+src/main.ts             首页渲染 + hash 路由（#/p/<slug>）详情页 + 滚动与导航交互
+public/img/avatar.webp  头像（520×520，multiply 混色融进底色）
+public/shots/           详情页的真实运行截图
 src/style.css           设计 token（材质、文字色阶、阴影、排印、栅格）
 public/favicon.svg
 vite.config.ts          base: './'，根域与子路径都能部署

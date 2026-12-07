@@ -3,46 +3,63 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>赵浩然 · AI Agent 应用工程</title>
+    <title>Harlan · AI Agent 全栈工程师</title>
     <meta
       name="description"
-      content="赵浩然，AI Agent 应用工程。把业务问题做成能取数、能算准、能追责的 Agent 工程件：问数、报告、绩效、会话、看板。"
+      content="Harlan，AI Agent 全栈工程师。把业务问题做成能取数、能算准、能追责的 Agent 工程件：问数、报告、绩效、会话、看板。"
     />
     <meta name="theme-color" content="#e0e5ec" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="赵浩然 · AI Agent 应用工程" />
+    <meta property="og:title" content="Harlan · AI Agent 全栈工程师" />
     <meta property="og:description" content="把业务问题做成能取数、能算准、能追责的 Agent 工程件。" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
   <body>
     <a class="skip-link" href="#cases">跳到案例</a>
 
-    <div class="shell">
-      <header class="topbar">
+    <header class="topbar">
+      <div class="topbar-inner">
         <a class="wordmark" href="#top">
-          <span class="wordmark-name">赵浩然</span>
-          <span class="wordmark-role">AI Agent · 应用工程</span>
+          <span class="wordmark-name">Harlan</span>
+          <span class="wordmark-role">AI Agent · 全栈工程师</span>
         </a>
         <nav class="nav" aria-label="页面导航">
           <a href="#cases">案例</a>
           <a href="#more">更多落地</a>
           <a href="#code">开源</a>
           <a href="#how">做法</a>
+          <a href="mailto:3097059069@qq.com">邮箱</a>
         </nav>
-      </header>
+      </div>
+    </header>
 
-      <main id="top">
+    <main id="home">
+      <div class="shell">
         <!-- 身份段静态文本与 src/data/site.ts 的 profile 一致，作为无 JS 时的兜底 -->
         <section class="hero" aria-labelledby="hero-title">
           <div class="hero-main">
-            <p class="eyebrow">AI Agent · 应用工程</p>
-            <h1 id="hero-title">赵浩然</h1>
-            <p class="statement">把业务问题做成能取数、能算准、能追责的 Agent 工程件。</p>
+            <div class="identity">
+              <span class="avatar-plate">
+                <img
+                  class="avatar"
+                  src="./img/avatar.webp"
+                  width="520"
+                  height="520"
+                  alt="Harlan 的头像"
+                />
+              </span>
+              <div class="identity-text">
+                <p class="eyebrow">AI Agent · 全栈工程师</p>
+                <h1 id="hero-title">Harlan</h1>
+              </div>
+            </div>
+            <p class="statement">把业务问题做成能取数、能算准、能追责的 Agent 工程件。</p>
             <p class="intro">
               长期在企业内的数据密集场景做落地：问数、报告、绩效、会话、看板。方案的重点不在「接通模型」，而在数字对不对、是谁取的数、改坏了能不能退回去。
             </p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#cases">看案例</a>
+              <a class="btn" href="mailto:3097059069@qq.com">发邮件</a>
               <a class="btn" href="https://github.com/zyxyzhr" target="_blank" rel="noopener noreferrer"
                 >GitHub</a
               >
@@ -62,7 +79,7 @@
             <p class="eyebrow">企业级落地案例</p>
             <h2 id="cases-title">四个把「跑通」变成「算得准」的系统</h2>
             <p class="lede">
-              都在生产环境里被真实业务用过。下面只讲三件事：约束是什么、取舍怎么做的、结果用什么量的。
+              都在生产环境里被真实业务用过。每张卡都能点开：技术栈、实现路径、指标与证据都在里面。
             </p>
           </div>
           <div class="case-grid" id="case-grid"></div>
@@ -83,7 +100,7 @@
           <div class="section-head">
             <p class="eyebrow">开源</p>
             <h2 id="code-title">可以直接跑起来的两个仓库</h2>
-            <p class="lede">这两份是从零写的，不是内部系统的删改版。</p>
+            <p class="lede">这两份是从零写的，不是内部系统的删改版；详情页里有真实运行截图。</p>
           </div>
           <div class="repo-grid" id="repo-grid"></div>
         </section>
@@ -95,17 +112,21 @@
           </div>
           <div class="principles" id="principles"></div>
         </section>
-      </main>
+      </div>
+    </main>
 
-      <footer class="footer">
+    <main id="detail" class="shell" hidden></main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
         <p class="footer-note">案例均已脱敏：不含客户数据、内部地址与业务原值。</p>
         <p class="footer-meta">
-          <span id="footer-year"></span>
+          <a href="mailto:3097059069@qq.com">3097059069@qq.com</a>
           <span class="dot" aria-hidden="true"></span>
           <span id="footer-updated"></span>
         </p>
-      </footer>
-    </div>
+      </div>
+    </footer>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
