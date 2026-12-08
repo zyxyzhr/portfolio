@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# 编辑器写盘前的自动备份，只在本地留着，不进仓库
+public/.backups/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

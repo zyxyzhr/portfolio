@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#eef1f6" />
+    <title>内容编辑 · Harlan</title>
+  </head>
+  <body class="editor-body">
+    <header class="ed-bar">
+      <div class="ed-bar-left">
+        <strong>内容编辑器</strong>
+        <span class="ed-hint">点文字直接改，停手 0.7 秒自动存盘；另开一个只读页看效果</span>
+      </div>
+      <div class="ed-bar-right">
+        <span class="ed-status" id="ed-status" data-state="idle">加载中…</span>
+        <a class="ed-link" href="./" target="_blank" rel="noopener">只读页 ↗</a>
+        <button class="ed-btn" id="ed-reload" type="button">重新载入</button>
+      </div>
+    </header>
+
+    <main class="ed-root" id="ed-root"></main>
+
+    <script type="module" src="/src/editor/editor.ts"></script>
+  </body>
+</html>

@@ -2,18 +2,21 @@
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/noto-sans-sc';
 import './style.css';
+
 import {
-  briefCases,
-  deepCases,
+  canLiveReload,
+  fetchContent,
   findDetail,
   flatOrder,
-  meta,
-  principles,
-  profile,
-  repos,
-  type DeepCase,
-  type Repo,
-} from './data/site';
+  pollContent,
+  type Loaded,
+} from './data/content';
+import type { DeepCase, Repo, SiteContent } from './data/types';
+
+/* ---------- 状态 ---------- */
+
+let site: SiteContent;
+let rawContent = '';
 
 /* ---------- 小工具 ---------- */
 
@@ -45,10 +48,10 @@ const block = (title: string, inner: string): string =>
   `<section class="detail-block"><h2 class="block-title">${title}</h2>${inner}</section>`;
 
 const prose = (paragraphs: string[]): string =>
-  `<div class="prose">${paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
+  `<div class="prose">${(paragraphs ?? []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
 
 const chips = (items: string[]): string =>
-  `<div class="tags">${items.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>`;
+  `<div class="tags">${(items ?? []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>`;
 
 const rows = (items: Array<{ k: string; v: string }>, variant = ''): string =>
   `<ul class="row-list${variant}">${items
@@ -56,7 +59,7 @@ const rows = (items: Array<{ k: string; v: string }>, variant = ''): string =>
     .join('')}</ul>`;
 
 const pathList = (steps: Array<{ title: string; detail: string }>): string =>
-  `<ol class="path-list">${steps
+  `<ol class="path-list">${(steps ?? [])
     .map(
       (step, i) =>
         `<li class="path-step"><span class="path-num">${pad(i + 1)}</span><div class="path-body"><h4>${esc(
@@ -69,7 +72,7 @@ const shotsBlock = (
   shots: Array<{ src: string; alt: string; caption: string }>,
   note?: string,
 ): string => {
-  if (!shots.length) {
+  if (!shots || !shots.length) {
     return note ? `<p class="shots-note">${esc(note)}</p>` : '';
   }
 
@@ -85,15 +88,46 @@ const shotsBlock = (
   return `<div class="shots">${figures}</div>`;
 };
 
+/* ---------- 身份段：首屏静态文本与 content.json 对齐 ---------- */
+
+const setText = (selector: string, value: string): void => {
+  document.querySelectorAll<HTMLElement>(selector).forEach((node) => {
+    node.textContent = value;
+  });
+};
+
+const homeTitle = (): string =>
+  `${site.profile.name} · ${site.profile.role.split(' · ').pop() ?? site.profile.role}`;
+
+const syncProfile = (): void => {
+  const { profile } = site;
+
+  setText('[data-profile="name"]', profile.name);
+  setText('[data-profile="role"]', profile.role);
+  setText('[data-profile="statement"]', profile.statement);
+  setText('[data-profile="intro"]', profile.intro);
+
+  document.querySelectorAll<HTMLImageElement>('[data-profile="avatar"]').forEach((img) => {
+    img.src = profile.avatar;
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-mailto]').forEach((link) => {
+    link.href = `mailto:${profile.email}`;
+    if (link.dataset.mailto === 'text') link.textContent = profile.email;
+  });
+
+  document.title = homeTitle();
+};
+
 /* ---------- 首屏「现状」面板 ---------- */
 
 const renderPlate = (): void => {
   const mount = must(document.querySelector('#spec-plate'));
   const items: Array<[string, string, string]> = [
-    ['落地场景', String(meta.sceneCount), '个'],
-    ['深度案例', String(deepCases.length), '篇'],
-    ['开源仓库', String(repos.length), '个'],
-    ['评测金标', '40', '条'],
+    ['落地场景', String(site.deepCases.length + site.briefCases.length), '个'],
+    ['深度案例', String(site.deepCases.length), '篇'],
+    ['开源仓库', String(site.repos.length), '个'],
+    ['评测金标', String(site.meta.goldLabelCount), '条'],
   ];
 
   mount.innerHTML = items
@@ -106,7 +140,7 @@ const renderPlate = (): void => {
 const renderCases = (): void => {
   const mount = must(document.querySelector('#case-grid'));
 
-  mount.innerHTML = deepCases
+  mount.innerHTML = site.deepCases
     .map(
       (item: DeepCase) => `
       <a class="case" href="#/p/${item.slug}" data-reveal>
@@ -118,7 +152,7 @@ const renderCases = (): void => {
           </div>
         </div>
         <p class="case-summary">${esc(item.summary)}</p>
-        <div class="metrics">${item.metrics
+        <div class="metrics">${(item.metrics ?? [])
           .map(
             (metric) =>
               `<div><span class="metric-value">${esc(metric.value)}</span><span class="metric-label">${esc(
@@ -126,7 +160,7 @@ const renderCases = (): void => {
               )}</span></div>`,
           )
           .join('')}</div>
-        <ul class="notes">${item.notes
+        <ul class="notes">${(item.notes ?? [])
           .map(([k, v]) => `<li><span class="k">${esc(k)}</span><span>${esc(v)}</span></li>`)
           .join('')}</ul>
         <div class="case-foot">
@@ -141,7 +175,7 @@ const renderCases = (): void => {
 const renderBriefs = (): void => {
   const mount = must(document.querySelector('#brief-list'));
 
-  mount.innerHTML = briefCases
+  mount.innerHTML = site.briefCases
     .map(
       (item) => `
       <li>
@@ -158,7 +192,7 @@ const renderBriefs = (): void => {
 const renderRepos = (): void => {
   const mount = must(document.querySelector('#repo-grid'));
 
-  mount.innerHTML = repos
+  mount.innerHTML = site.repos
     .map(
       (repo: Repo) => `
       <article class="repo" data-reveal>
@@ -183,16 +217,14 @@ const renderRepos = (): void => {
 const renderPrinciples = (): void => {
   const mount = must(document.querySelector('#principles'));
 
-  mount.innerHTML = principles
-    .map(
-      (item) => `<div><h3>${esc(item.title)}</h3><p>${esc(item.body)}</p></div>`,
-    )
+  mount.innerHTML = site.principles
+    .map((item) => `<div><h3>${esc(item.title)}</h3><p>${esc(item.body)}</p></div>`)
     .join('');
 };
 
 const renderFooter = (): void => {
   const updated = must(document.querySelector('#footer-updated'));
-  updated.textContent = `更新于 ${profile.updated}`;
+  updated.textContent = `更新于 ${site.profile.updated}`;
 };
 
 /* ---------- 详情页 ---------- */
@@ -204,11 +236,12 @@ const backTarget: Record<string, { href: string; label: string }> = {
 };
 
 const detailNav = (slug: string): string => {
-  const index = flatOrder.findIndex((item) => item.slug === slug);
+  const order = flatOrder(site);
+  const index = order.findIndex((item) => item.slug === slug);
   if (index < 0) return '';
 
-  const prev = index > 0 ? flatOrder[index - 1] : undefined;
-  const next = index < flatOrder.length - 1 ? flatOrder[index + 1] : undefined;
+  const prev = index > 0 ? order[index - 1] : undefined;
+  const next = index < order.length - 1 ? order[index + 1] : undefined;
 
   const link = (item: typeof prev, dir: string, cls: string) =>
     item
@@ -242,10 +275,10 @@ const renderDetail = (route: ReturnType<typeof findDetail>): void => {
         <h1>${esc(item.title)}</h1>
         <p class="detail-kicker">${esc(item.kicker)}</p>
         <p class="detail-summary">${esc(item.summary)}</p>
-        <div class="tags">${item.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <div class="tags">${(item.tags ?? []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
       </header>`;
 
-    const metrics = `<div class="detail-metrics">${item.metrics
+    const metrics = `<div class="detail-metrics">${(item.metrics ?? [])
       .map(
         (metric) =>
           `<div class="detail-metric"><span class="v">${esc(metric.value)}</span><span class="l">${esc(
@@ -258,16 +291,16 @@ const renderDetail = (route: ReturnType<typeof findDetail>): void => {
       ${head}
       ${block('关键指标', metrics)}
       ${block('问题与做法', prose(item.overview))}
-      ${block('技术栈', rows(item.stack.map((s) => ({ k: s.name, v: s.role }))))}
+      ${block('技术栈', rows((item.stack ?? []).map((s) => ({ k: s.name, v: s.role }))))}
       ${block('实现路径', pathList(item.path))}
       ${item.evidence?.length ? block('数字怎么来的', rows(item.evidence.map((e) => ({ k: e.metric, v: e.method })), ' is-evidence')) : ''}
-      ${block('取舍与踩坑', `<ul class="notes">${item.notes
+      ${block('取舍与踩坑', `<ul class="notes">${(item.notes ?? [])
         .map(([k, v]) => `<li><span class="k">${esc(k)}</span><span>${esc(v)}</span></li>`)
         .join('')}</ul>`)}
       ${block('运行截图', shotsBlock(item.shots, item.shotsNote))}
       ${detailNav(item.slug)}
     `);
-    document.title = `${item.title} · Harlan`;
+    document.title = `${item.title} · ${site.profile.name}`;
     return;
   }
 
@@ -282,10 +315,10 @@ const renderDetail = (route: ReturnType<typeof findDetail>): void => {
       ${block('这个场景要解决什么', prose(item.overview))}
       ${block('技术栈', chips(item.stack))}
       ${block('实现路径', pathList(item.path))}
-      ${block('运行截图', shotsBlock([], item.shotsNote))}
+      ${block('运行截图', shotsBlock(item.shots ?? [], item.shotsNote))}
       ${detailNav(item.slug)}
     `);
-    document.title = `${item.title} · Harlan`;
+    document.title = `${item.title} · ${site.profile.name}`;
     return;
   }
 
@@ -313,19 +346,18 @@ const renderDetail = (route: ReturnType<typeof findDetail>): void => {
       ${actions}
     </header>
     ${block('为什么写它', prose(item.overview))}
-    ${block('技术栈', rows(item.stackDetail.map((s) => ({ k: s.name, v: s.role }))))}
+    ${block('技术栈', rows((item.stackDetail ?? []).map((s) => ({ k: s.name, v: s.role }))))}
     ${block('实现路径', pathList(item.path))}
     ${block('运行截图', shotsBlock(item.shots))}
     ${detailNav(item.slug)}
   `);
-  document.title = `${item.name} · Harlan`;
+  document.title = `${item.name} · ${site.profile.name}`;
 };
 
 /* ---------- 路由：首页 ↔ 详情 ---------- */
 
 const home = must(document.querySelector<HTMLElement>('#home'));
 const detail = must(document.querySelector<HTMLElement>('#detail'));
-const DEFAULT_TITLE = document.title;
 
 /**
  * 首页锚点定位。
@@ -354,12 +386,26 @@ const syncNav = (hash: string): void => {
   });
 };
 
+const showHome = (hash: string): void => {
+  detail.hidden = true;
+  home.hidden = false;
+  document.title = homeTitle();
+  syncNav(hash);
+  // 从详情页回来时段落刚从 hidden 恢复，浏览器原生锚点滚动落在旧几何上（直接停在 0）：
+  // 先同步算一次（getBoundingClientRect 会强制布局），再用定时器补一次。
+  // 不用 rAF——后台标签页里 rAF 会被挂起，补位永远不执行。
+  scrollToSection(hash);
+  window.setTimeout(() => {
+    if (location.hash === hash) scrollToSection(hash);
+  }, 60);
+};
+
 const route = (): void => {
   const hash = location.hash;
   const match = /^#\/p\/([a-z0-9-]+)$/i.exec(hash);
 
   if (match) {
-    const found = findDetail(match[1]);
+    const found = findDetail(site, match[1]);
     if (!found) {
       history.replaceState(null, '', '#cases');
       showHome('#cases');
@@ -370,20 +416,11 @@ const route = (): void => {
     home.hidden = true;
     detail.hidden = false;
     syncNav('');
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     return;
   }
 
   showHome(hash);
-};
-
-const showHome = (hash: string): void => {
-  detail.hidden = true;
-  home.hidden = false;
-  document.title = DEFAULT_TITLE;
-  syncNav(hash);
-  // 从详情页回来时段落曾处于 hidden，浏览器原生锚点滚动会落空：等一帧让布局生效再补
-  requestAnimationFrame(() => requestAnimationFrame(() => scrollToSection(hash)));
 };
 
 /* ---------- 顶栏投影 + 区块高亮 ---------- */
@@ -394,31 +431,37 @@ const onScroll = (): void => {
   topbar.classList.toggle('is-stuck', window.scrollY > 6);
 };
 
-const setupObservers = (): void => {
+let revealObserver: IntersectionObserver | undefined;
+
+const observeReveals = (): void => {
   const revealables = document.querySelectorAll('[data-reveal]');
+
   if (!('IntersectionObserver' in window)) {
     revealables.forEach((el) => el.classList.add('is-in'));
     return;
   }
 
-  const reveal = new IntersectionObserver(
+  revealObserver ??= new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-in');
-          reveal.unobserve(entry.target);
+          revealObserver?.unobserve(entry.target);
         }
       });
     },
     { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
   );
 
-  revealables.forEach((el) => reveal.observe(el));
+  revealables.forEach((el) => revealObserver?.observe(el));
+};
 
-  const sections = document.querySelectorAll<HTMLElement>('#home section[id]');
+const setupSectionSpy = (): void => {
+  if (!('IntersectionObserver' in window)) return;
+
   const spy = new IntersectionObserver(
     (entries) => {
-      if (document.querySelector('#home')?.hasAttribute('hidden')) return;
+      if (home.hasAttribute('hidden')) return;
 
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
@@ -431,20 +474,55 @@ const setupObservers = (): void => {
     { rootMargin: '-45% 0px -50% 0px' },
   );
 
-  sections.forEach((section) => spy.observe(section));
+  document.querySelectorAll<HTMLElement>('#home section[id]').forEach((section) => spy.observe(section));
+};
+
+/* ---------- 整站重绘（内容变了就重画，保留滚动位置） ---------- */
+
+const paint = (loaded: Loaded): void => {
+  site = loaded.data;
+  rawContent = loaded.raw;
+
+  syncProfile();
+  renderPlate();
+  renderCases();
+  renderBriefs();
+  renderRepos();
+  renderPrinciples();
+  renderFooter();
+
+  observeReveals();
+
+  if (/^#\/p\//.test(location.hash)) route();
 };
 
 /* ---------- 启动 ---------- */
 
-renderPlate();
-renderCases();
-renderBriefs();
-renderRepos();
-renderPrinciples();
-renderFooter();
-setupObservers();
-onScroll();
+const boot = async (): Promise<void> => {
+  try {
+    paint(await fetchContent());
+  } catch (error) {
+    must(document.querySelector('#home')).innerHTML =
+      `<p class="shots-note" style="margin-top:2rem">内容加载失败：${esc((error as Error).message)}<br />` +
+      '确认 public/content.json 存在且是合法 JSON。</p>';
+    console.error(error);
+    return;
+  }
 
-window.addEventListener('scroll', onScroll, { passive: true });
-window.addEventListener('hashchange', route);
-route();
+  setupSectionSpy();
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('hashchange', route);
+  route();
+
+  // 本地编辑器服务下：内容一改，另开的只读页自动跟上
+  if (await canLiveReload()) {
+    pollContent(rawContent, (next) => {
+      const y = window.scrollY;
+      paint(next);
+      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }));
+    });
+  }
+};
+
+void boot();

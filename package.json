@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "node scripts/validate-content.mjs && tsc && vite build",
+    "edit": "npm run build && node scripts/editor-server.mjs",
+    "serve": "node scripts/editor-server.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {
