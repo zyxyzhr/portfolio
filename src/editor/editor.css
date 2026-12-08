@@ -146,6 +146,11 @@ body.editor-body {
 
 /* ---------- 布局 ---------- */
 
+.ed-root.is-offline {
+  display: block;
+  padding-top: clamp(2rem, 6vw, 4rem);
+}
+
 .ed-root {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
@@ -421,6 +426,7 @@ body.editor-body {
 .ed-offline {
   grid-column: 1 / -1;
   max-width: 34rem;
+  margin: 0 auto;
   padding: 1.4rem 1.5rem;
   background: var(--ed-panel);
   border-radius: 12px;

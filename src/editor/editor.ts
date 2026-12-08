@@ -683,6 +683,7 @@ const reload = async (): Promise<void> => {
   // 公网部署也有这个页面，但没有 /api/content，只能看不能存 —— 直接说明白
   if (!(await canLiveReload())) {
     setStatus('未连接到本地服务', 'error');
+    mount.classList.add('is-offline');
     mount.innerHTML = `<div class="ed-offline">
       <h2>这是本地编辑器</h2>
       <p>它要写你电脑上的 <code>content.json</code>，所以只在你自己机器上跑得起来。当前打开的是线上/静态版本，没有写入接口。</p>
