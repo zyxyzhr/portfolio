@@ -31,12 +31,16 @@ npm run edit
 
 编辑 `public/content.json`，存盘后只读页刷新即生效（本地服务下会自动跟随）。字段含义见 `src/data/types.ts`。
 
-改完要发布，仍然走构建 + 推送：
+改完要发布，一条命令：
 
 ```bash
-npm run build      # 先校验 content.json 与截图文件，再构建
-git add -A && git commit -m "content: ..." && git push
+npm run publish    # 构建 + 提交 + 推送，GitHub Actions 自动部署
 ```
+
+它做的事：`npm run build`（先校验 content.json 与截图文件）→ `git add -A` → 有改动才提交 → `git push` → 打印 Actions 进度与站点地址。
+没有改动时直接退出，不会产生空提交。约 40 秒后线上生效，打开站点按 Ctrl+F5 强刷。
+
+线上地址：https://zyxyzhr.github.io/portfolio/ （仓库 zyxyzhr/portfolio，公开，Pages 走 Actions）
 
 ## 本地跑
 
